@@ -81,3 +81,10 @@ dd { grid-column: 2; margin: 0; font-weight: 700; font-size: 14px; }
 .paper .error, #pdf-error { color: #9b2d29; }
 @media (max-width: 360px) { .hero { min-height: 400px; } .hero-art { top: 110px; } }
 @media (prefers-reduced-motion: reduce) { .present { animation: none; } }
+.transfer { margin-top: 20px; padding: 12px; border: 1px solid #d6c7af; border-radius: 11px; background: #fff9ee; text-align: left; }
+.transfer summary { cursor: pointer; color: var(--forest); font-weight: 700; }
+.transfer form, .transfer textarea { margin-top: 10px; }
+.transfer textarea { display: block; width: 100%; resize: vertical; border: 1px solid #d4c9b6; border-radius: 8px; background: #fffbf3; color: var(--forest); padding: 8px; font-size: 16px; }
+.transfer textarea[hidden] { display: none; }
+.transfer .compact { min-height: 36px; width: auto; margin: 0 0 0 auto; font-size: 12px; }
+.transfer [role=status]:empty { display: none; }

@@ -36,7 +36,7 @@ function createPeer(id) {
 
 export function runHost(room, update, status, register) {
   const clients = new Map();
-  const peer = createPeer(room.id);
+  let peer;
 
   function snapshot(token) {
     return {
@@ -54,14 +54,21 @@ export function runHost(room, update, status, register) {
     }
   }
 
+  try { peer = createPeer(room.id); }
+  catch { status(false); return broadcast; }
+  const recover = () => {
+    if (peer.disconnected && !peer.destroyed && navigator.onLine) peer.reconnect();
+  };
   peer.on('open', () => status(true));
   peer.on('error', error => {
     if (error.type !== 'peer-unavailable') status(false);
   });
   peer.on('disconnected', () => {
     status(false);
-    setTimeout(() => { if (peer.disconnected && !peer.destroyed) peer.reconnect(); }, 2000);
+    setTimeout(recover, 2000);
   });
+  window.addEventListener('online', recover);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) recover(); });
   peer.on('connection', connection => {
     let token;
     connection.on('data', message => {
@@ -87,44 +94,71 @@ export function runHost(room, update, status, register) {
 }
 
 export function runGuest(id, message, update, status, rejected) {
-  const peer = createPeer();
+  let peer;
+  try { peer = createPeer(); }
+  catch { status(false); return () => location.reload(); }
   let connection;
-  let connectingSince = 0;
-  function connect() {
-    if (!peer.open || connection?.open) return;
-    if (Date.now() - connectingSince < 6500) return;
-    connection?.close();
-    connectingSince = Date.now();
-    connection = peer.connect('yilbasi-' + id, { reliable: true });
+  let started = 0;
+  let nextAttempt = 0;
+  let stopped = false;
+  let acknowledged = false;
+
+  function abandon(current) {
+    if (current !== connection) return;
+    connection = null;
+    acknowledged = false;
+    nextAttempt = Date.now() + 2500;
+    current.close();
+    status(false);
+  }
+  function connect(force = false) {
+    if (stopped || !navigator.onLine) return;
+    if (peer.destroyed) { if (force) location.reload(); return; }
+    if (peer.disconnected) { try { peer.reconnect(); } catch {} return; }
+    if (!peer.open || (connection?.open && acknowledged)) return;
+    const now = Date.now();
+    if (!force && (now < nextAttempt || (connection && now - started < 30000))) return;
+    if (connection) abandon(connection);
+    started = now;
+    try { connection = peer.connect('yilbasi-' + id, { reliable: true }); }
+    catch { nextAttempt = now + 2500; return; }
     const current = connection;
+    if (!current) { nextAttempt = now + 2500; return; }
     current.on('open', () => {
       if (current === connection) current.send(message);
     });
     current.on('data', reply => {
-      if (current !== connection) return;
+      if (current !== connection || !reply) return;
       if (reply.type === 'error') {
+        stopped = true;
         clearInterval(retry);
+        window.removeEventListener('online', wake);
+        document.removeEventListener('visibilitychange', wake);
         peer.destroy();
         rejected(reply.error);
+        return;
       }
       if (reply.type === 'state') {
+        acknowledged = true;
         status(true);
         update(reply.state);
       }
     });
-    current.on('close', () => {
-      if (current === connection) status(false);
+    current.on('close', () => abandon(current));
+    current.on('error', () => abandon(current));
+    current.on('iceStateChanged', state => {
+      if (state === 'failed' || state === 'closed') abandon(current);
     });
   }
-  peer.on('open', connect);
+  const wake = () => { if (!document.hidden) connect(); };
+  const retry = setInterval(wake, 2500);
+  peer.on('open', wake);
   peer.on('error', error => {
-    if (!connection?.open || error.type !== 'peer-unavailable') status(false);
+    if (error.type === 'peer-unavailable' && connection && !acknowledged) abandon(connection);
+    else if (!acknowledged) status(false);
   });
-  peer.on('disconnected', () => {
-    if (!connection?.open) status(false);
-  });
-  const retry = setInterval(() => {
-    if (peer.disconnected && !peer.destroyed) peer.reconnect();
-    connect();
-  }, 2000);
+  peer.on('disconnected', () => { if (!acknowledged) status(false); });
+  window.addEventListener('online', wake);
+  document.addEventListener('visibilitychange', wake);
+  return () => connect(true);
 }
