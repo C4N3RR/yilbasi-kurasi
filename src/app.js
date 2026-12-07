@@ -28,10 +28,10 @@ const errorHtml = () => error ? `<p class="error" role="alert">${esc(error)}</p>
 function render() {
   let markup;
   if(screen === 'home'){
-    markup = `<section class="welcome"><div class="hero"><div class="hero-art"></div><div class="hero-copy">
+    markup = `<section class="welcome"><div class="hero"><div class="hero-copy">
       <div class="edition"><span></span> YILBAŞI ÖZEL <span></span></div>
       <h1 tabindex="-1">Gizli<br>Noel <em>Baba</em></h1><p>Bir isim çek, bir gülümseme hediye et.</p>
-      </div></div><div class="paper entry"><div class="welcome-icon" aria-hidden="true">✧</div><h2>Hoş geldin!</h2>
+      </div><div class="hero-art" aria-hidden="true"></div></div><div class="paper entry"><div class="welcome-icon" aria-hidden="true">✧</div><h2>Hoş geldin!</h2>
       <p>Adını yaz, mini testi çöz ve ortak çekilişe katıl.</p>
       ${state?.closed ? '<p class="subtle">Kura çekildi. Sonucunu görmek için testi doldurduğun tarayıcıda aynı siteyi aç.</p>' : `<form id="join"><label for="name">Adın</label>
       <input id="name" name="name" autocomplete="given-name" maxlength="36" required placeholder="Örn. Deniz" value="${esc(name)}" ${verifiedAdmin ? 'readonly' : ''}>
