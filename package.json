@@ -1,0 +1,20 @@
+{
+  "name": "yilbasi-kurasi",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build --base=./ --outDir=docs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "jspdf": "^4.2.1",
+    "peerjs": "^1.5.5"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}
